@@ -1,80 +1,78 @@
 <?php
-class GameCharacter {
-    const MAX_HP = 100;
-    const MIN_DAMAGE = 5;
-    const MAX_DAMAGE = 25;
+trait Formatter {
+    public static $uppercase = true;
 
-    private $name;
-    private $hp;
-    private $level;
-    private $log = [];
-
-    public function __construct($name) {
-        $this->name = $name;
-        $this->hp = self::MAX_HP;
-        $this->level = 1;
-        $this->log[] = "Персонаж '{$this->name}' создан. HP: {$this->hp}, Уровень: {$this->level}";
-    }
-
-    public function takeDamage($dmg) {
-        $this->hp = max(0, $this->hp - $dmg);
-        $this->log[] = "Получен урон: {$dmg}. Текущее HP: {$this->hp}";
-    }
-
-    public function heal($amount) {
-        $this->hp = min(self::MAX_HP, $this->hp + $amount);
-        $this->log[] = "Исцеление на {$amount}. Текущее HP: {$this->hp}";
-    }
-
-    public function levelUp() {
-        $this->level++;
-        $this->log[] = "Уровень повышен до {$this->level}!";
-    }
-
-    public function __toString() {
-        return "Герой {$this->name}: HP {$this->hp}/" . self::MAX_HP . ", уровень {$this->level}";
-    }
-
-    public function __call($name, $args) {
-        if (str_starts_with($name, 'attackWith')) {
-            $weapon = substr($name, 10); // "attackWith" состоит из 10 символов
-            $dmg = rand(self::MIN_DAMAGE, self::MAX_DAMAGE);
-            $target = $args[0] ?? "неизвестный враг";
-            $this->log[] = "Атака оружием {$weapon}: урон {$dmg} по цели '{$target}'";
-            return "⚔️ Нанесено {$dmg} урона цели '{$target}' оружием {$weapon}<br>";
+    public function format($text) {
+        $time = date("d.m.Y H:i:s");
+        if (self::$uppercase) {
+            $text = mb_strtoupper($text);
         }
-        return "❌ Такой способности нет<br>";
-    }
-
-    public function printLog() {
-        echo "<h4>Журнал событий персонажа {$this->name}:</h4>";
-        echo "<ol>";
-        foreach ($this->log as $entry) {
-            echo "<li>{$entry}</li>";
-        }
-        echo "</ol>";
+        return "[{$time}] {$text}";
     }
 }
 
-echo "<h3>Задание 2: Игровой персонаж</h3>";
+interface Notifiable {
+    public function send($message);
+    public function getChannel();
+}
 
-$hero = new GameCharacter("Артур");
+abstract class Notification implements Notifiable {
+    use Formatter;
 
+    protected $recipient;
 
-echo $hero->attackWithSword("Гоблин");
-echo $hero->attackWithBow("Орк");
-echo $hero->attackWithAxe("Дракон");
+    public function __construct($recipient) {
+        $this->recipient = $recipient;
+    }
 
+    public function log($message) {
+        $formatted = $this->format($message);
+        echo "{$formatted} | Канал: {$this->getChannel()} | Получатель: {$this->recipient}<br>";
+    }
 
-$hero->takeDamage(30);
-$hero->heal(15);
-$hero->levelUp();
+    abstract public function send($message);
+}
 
+class EmailNotification extends Notification {
+    public function getChannel() {
+        return "Email";
+    }
 
-echo $hero->flyToTheMoon();
+    public function send($message) {
+        $this->log("Письмо отправлено на {$this->recipient}: {$message}");
+    }
+}
 
+class SmsNotification extends Notification {
+    public function getChannel() {
+        return "SMS";
+    }
 
-echo "<br><strong>" . $hero . "</strong><br><br>";
+    public function send($message) {
+        $this->log("SMS на номер {$this->recipient}: {$message}");
+    }
+}
 
+class PushNotification extends Notification {
+    public function getChannel() {
+        return "Push";
+    }
 
-$hero->printLog();
+    public function send($message) {
+        $this->log("Push-уведомление для {$this->recipient}: {$message}");
+    }
+}
+
+function notifyAll(array $channels, $message) {
+    foreach ($channels as $channel) {
+        $channel->send($message);
+    }
+}
+
+$notifications = [
+    new EmailNotification("student@university.ru"),
+    new SmsNotification("+79991234567"),
+    new PushNotification("device_12345")
+];
+
+notifyAll($notifications, "Завтра переносится пара по информатике");
