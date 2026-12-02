@@ -1,60 +1,46 @@
 <?php
-class Book
-{
-    public $title;
-    public $author;
-    private $year;
-    private $pages;
+class Fraction {
+    private $numerator;
+    private $denominator;
+    const DEFAULT_DENOMINATOR = 1;
 
-    public function __construct($title, $author, $year, $pages)
-    {
-        $this->title = $title;
-        $this->author = $author;
-        $this->pages = $pages;
-        $this->setYear($year);
+    public function __construct($numerator, $denominator) {
+        $this->numerator = $numerator;
+        if ($denominator == 0) {
+            echo "⚠️ Предупреждение: знаменатель не может быть 0. Установлено значение по умолчанию (" . self::DEFAULT_DENOMINATOR . ").<br>";
+            $this->denominator = self::DEFAULT_DENOMINATOR;
+        } else {
+            $this->denominator = $denominator;
+        }
     }
 
-    public function getYear()
-    {
-        return $this->year;
+    public function __toString() {
+        return "{$this->numerator}/{$this->denominator}";
     }
 
-    public function setYear($y)
-    {
-        $this->year = ($y < 1450 || $y > (int)date('Y')) ? 0 : $y;
+    public function toDecimal() {
+        return round($this->numerator / $this->denominator, 2);
     }
 
-    public function isThick()
-    {
-        return $this->pages > 500;
-    }
-
-    public function getInfo()
-    {
-        $year = $this->year > 0 ? $this->year . ' г.' : 'год неизвестен';
-        return "\"{$this->title}\", {$this->author}, {$year}, {$this->pages} стр.";
+    public function __get($name) {
+        if ($name === 'decimal') {
+            return $this->toDecimal();
+        } elseif ($name === 'numerator' || $name === 'denominator') {
+            return $this->$name;
+        } else {
+            return "нет такого свойства";
+        }
     }
 }
 
-$books = [
-    new Book("Война и мир", "Л. Н. Толстой", 1869, 1225),
-    new Book("Мастер и Маргарита", "М. А. Булгаков", 1967, 480),
-    new Book("Преступление и наказание", "Ф. М. Достоевский", 1866, 672)
-];
+echo "<h3>Задание 1: Класс Дробь</h3>";
 
-foreach ($books as $book) {
-    echo $book->getInfo();
-    if ($book->isThick()) {
-        echo " — объёмное издание";
-    }
-    echo "<br>";
-}
+$f1 = new Fraction(3, 4);
+echo "Дробь f1 (через echo): " . $f1 . "<br>";
+echo "Десятичное значение f1 (через ->decimal): " . $f1->decimal . "<br><br>";
 
-echo "<br>";
-
-$books[1]->setYear(2050);
-echo $books[1]->getInfo() . "<br>";
-echo "Год издания: " . $books[1]->getYear() . "<br>";
-
-$books[1]->setYear(1940);
-echo $books[1]->getInfo() . "<br>";
+$f2 = new Fraction(10, 0);
+echo "Дробь f2 (через echo): " . $f2 . "<br>";
+echo "Десятичное значение f2: " . $f2->decimal . "<br>";
+echo "Числитель f2: " . $f2->numerator . "<br>";
+echo "Обращение к несуществующему свойству: " . $f2->invalidProperty . "<br>";

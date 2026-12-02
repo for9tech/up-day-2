@@ -1,92 +1,80 @@
 <?php
-class Product
-{
-    public $title;
-    public $price;
+class GameCharacter {
+    const MAX_HP = 100;
+    const MIN_DAMAGE = 5;
+    const MAX_DAMAGE = 25;
 
-    public function __construct($title, $price)
-    {
-        $this->title = $title;
-        $this->price = $price;
+    private $name;
+    private $hp;
+    private $level;
+    private $log = [];
+
+    public function __construct($name) {
+        $this->name = $name;
+        $this->hp = self::MAX_HP;
+        $this->level = 1;
+        $this->log[] = "Персонаж '{$this->name}' создан. HP: {$this->hp}, Уровень: {$this->level}";
     }
 
-    public function printInfo()
-    {
-        echo "{$this->title} — {$this->price} руб.<br>";
+    public function takeDamage($dmg) {
+        $this->hp = max(0, $this->hp - $dmg);
+        $this->log[] = "Получен урон: {$dmg}. Текущее HP: {$this->hp}";
     }
 
-    public function priceWithDiscount($percent)
-    {
-        return $this->price - $this->price * $percent / 100;
+    public function heal($amount) {
+        $this->hp = min(self::MAX_HP, $this->hp + $amount);
+        $this->log[] = "Исцеление на {$amount}. Текущее HP: {$this->hp}";
+    }
+
+    public function levelUp() {
+        $this->level++;
+        $this->log[] = "Уровень повышен до {$this->level}!";
+    }
+
+    public function __toString() {
+        return "Герой {$this->name}: HP {$this->hp}/" . self::MAX_HP . ", уровень {$this->level}";
+    }
+
+    public function __call($name, $args) {
+        if (str_starts_with($name, 'attackWith')) {
+            $weapon = substr($name, 10); // "attackWith" состоит из 10 символов
+            $dmg = rand(self::MIN_DAMAGE, self::MAX_DAMAGE);
+            $target = $args[0] ?? "неизвестный враг";
+            $this->log[] = "Атака оружием {$weapon}: урон {$dmg} по цели '{$target}'";
+            return "⚔️ Нанесено {$dmg} урона цели '{$target}' оружием {$weapon}<br>";
+        }
+        return "❌ Такой способности нет<br>";
+    }
+
+    public function printLog() {
+        echo "<h4>Журнал событий персонажа {$this->name}:</h4>";
+        echo "<ol>";
+        foreach ($this->log as $entry) {
+            echo "<li>{$entry}</li>";
+        }
+        echo "</ol>";
     }
 }
 
-class Cart
-{
-    private $items = [];
-    public static $totalCarts = 0;
+echo "<h3>Задание 2: Игровой персонаж</h3>";
 
-    public function __construct()
-    {
-        self::$totalCarts++;
-    }
+$hero = new GameCharacter("Артур");
 
-    public function addProduct(Product $p)
-    {
-        $this->items[] = $p;
-    }
 
-    public function getTotal()
-    {
-        $sum = 0;
-        foreach ($this->items as $item) {
-            $sum += $item->price;
-        }
-        return $sum;
-    }
+echo $hero->attackWithSword("Гоблин");
+echo $hero->attackWithBow("Орк");
+echo $hero->attackWithAxe("Дракон");
 
-    public function getCount()
-    {
-        return count($this->items);
-    }
 
-    public function printReceipt()
-    {
-        echo "===== ЧЕК =====<br>";
+$hero->takeDamage(30);
+$hero->heal(15);
+$hero->levelUp();
 
-        if ($this->getCount() === 0) {
-            echo "Корзина пуста<br>";
-            return;
-        }
 
-        foreach ($this->items as $i => $item) {
-            echo ($i + 1) . ". {$item->title} — " . number_format($item->price, 2, '.', ' ') . " руб.<br>";
-        }
+echo $hero->flyToTheMoon();
 
-        $total = $this->getTotal();
-        echo "Количество товаров: " . $this->getCount() . "<br>";
-        echo "Сумма: " . number_format($total, 2, '.', ' ') . " руб.<br>";
 
-        if ($total > 10000) {
-            $discount = $total * 0.05;
-            $total -= $discount;
-            echo "Скидка 5%: " . number_format($discount, 2, '.', ' ') . " руб.<br>";
-        }
+echo "<br><strong>" . $hero . "</strong><br><br>";
 
-        echo "К оплате: " . number_format($total, 2, '.', ' ') . " руб.<br><br>";
-    }
-}
 
-$cart = new Cart();
-$cart->addProduct(new Product("Смартфон", 25000));
-$cart->addProduct(new Product("Учебник по PHP", 900));
-$cart->addProduct(new Product("Наушники", 3500));
-$cart->addProduct(new Product("Чехол", 700));
-$cart->printReceipt();
-
-$cart2 = new Cart();
-$cart2->addProduct(new Product("Мышь", 1200));
-$cart2->addProduct(new Product("Клавиатура", 2400));
-$cart2->printReceipt();
-
-echo "Создано корзин: " . Cart::$totalCarts . "<br>";
+$hero->printLog();
